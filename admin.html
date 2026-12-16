@@ -1135,6 +1135,8 @@
         </nav>
         <div class="top-actions">
           <a href="index.html" target="_blank" rel="noopener">Lihat situs ↗</a>
+          <button class="btn btn-sm" id="backupBtn" type="button">
+            Cadangan</button>
           <button class="btn btn-sm" id="logoutBtn" type="button">
             Logout
           </button>
@@ -3855,6 +3857,29 @@
             } catch {
               toast("Gagal menyalin", "error");
             }
+          }
+        });
+
+                /* ───────── Ekspor cadangan ───────── */
+        $("#backupBtn").addEventListener("click", async () => {
+          const btn = $("#backupBtn");
+          setLoading(btn, true, "Mengunduh...");
+          try {
+            const res = await fetch(API + "/admin/export", {
+              headers: { Authorization: "Bearer " + localStorage.getItem(TOKEN_KEY) },
+            });
+            if (!res.ok) throw new Error(`Gagal mengekspor (${res.status})`);
+            const blob = await res.blob();
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `artech-backup-${todayWIB()}.json`;
+            a.click();
+            URL.revokeObjectURL(a.href);
+            toast("Cadangan diunduh. Simpan di tempat aman.");
+          } catch (err) {
+            toast(err.message, "error");
+          } finally {
+            setLoading(btn, false);
           }
         });
 
