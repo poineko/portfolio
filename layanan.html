@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Layanan — ARTech by Poi</title>
+<meta name="description" content="Layanan pembuatan website, aplikasi, dan analisis data oleh ARTech by Poi. Lihat paket, kisaran harga, dan detailnya." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/polish.css" />
+<link rel="stylesheet" href="css/agency.css" />
+<script>document.documentElement.classList.add("js")</script>
+<style>
+:root{--bg:#050507;--bg2:#0c0c10;--bg3:#111117;--bg4:#18181f;--border:rgba(255,255,255,.06);--border2:rgba(255,255,255,.11);--text:#ededf0;--muted:#7a7a85;--dim:#3a3a45;--accent:#7EB3FF;--green:#6FDFB2;--amber:#F5BE71;--purple:#B89BF5;--r:12px;--rl:18px}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 48px;height:60px;background:rgba(5,5,7,.75);backdrop-filter:blur(20px);border-bottom:.5px solid var(--border)}
+.nav-logo{font-family:'Fraunces',serif;font-size:20px;font-weight:600;letter-spacing:-.02em}
+.nav-logo em{color:var(--accent);font-style:italic}
+.nav-links{display:flex;gap:32px}
+.nav-links a{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);transition:color .2s}
+.nav-links a:hover,.nav-links a.active{color:var(--text)}
+.nav-cta{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:7px 18px;border:.5px solid var(--accent);color:var(--accent);border-radius:4px;transition:all .2s}
+.nav-cta:hover{background:var(--accent);color:#000}
+
+section{position:relative;padding:80px 48px;max-width:1160px;margin:0 auto}
+.label{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.label::before{content:'';display:block;width:28px;height:1px;background:var(--accent);opacity:.5}
+h2{font-family:'Fraunces',serif;font-size:clamp(28px,4vw,44px);font-weight:600;line-height:1.1;letter-spacing:-.03em}
+h2 em{font-style:italic;color:var(--muted)}
+.sec-divider{width:100%;height:.5px;background:var(--border)}
+
+.btn-primary{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#000;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:11px 24px;border-radius:6px;transition:all .2s}
+.btn-primary:hover{opacity:.88;transform:translateY(-1px)}
+.btn-ghost{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--text);font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:11px 24px;border-radius:6px;border:.5px solid var(--border2);cursor:pointer;transition:all .2s}
+.btn-ghost:hover{border-color:var(--text);background:var(--bg3)}
+
+.page-hero{padding-top:140px;padding-bottom:40px}
+.page-hero h1{font-family:'Fraunces',serif;font-size:clamp(34px,5.5vw,60px);font-weight:700;line-height:1.08;letter-spacing:-.035em;margin:6px 0 20px;max-width:820px}
+.page-hero h1 em{font-style:italic;color:var(--accent)}
+.page-hero p{max-width:620px;color:var(--muted);font-size:16px;line-height:1.85}
+.hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px}
+
+.faq{display:grid;gap:8px;margin-top:32px;max-width:760px}
+.faq details{background:var(--bg2);border:.5px solid var(--border);border-radius:var(--r);padding:0 20px}
+.faq summary{cursor:pointer;list-style:none;padding:16px 0;font-weight:700;font-size:14px;display:flex;justify-content:space-between;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:'+';color:var(--accent);font-family:'DM Mono',monospace}
+.faq details[open] summary::after{content:'–'}
+.faq p{padding:0 0 16px;color:var(--muted);font-size:14px;line-height:1.8}
+.faq p a{color:var(--accent)}
+
+.cta-band{text-align:center;padding:72px 24px 96px}
+.cta-band h2{margin-bottom:12px}
+.cta-band p{color:var(--muted);max-width:520px;margin:0 auto 26px}
+.cta-band .svc-cta{justify-content:center}
+
+footer{border-top:.5px solid var(--border);padding:28px 48px;display:flex;align-items:center;justify-content:space-between;font-family:'DM Mono',monospace;font-size:11px;color:var(--dim)}
+footer a:hover{color:var(--text)}
+
+@media(max-width:768px){
+  nav{padding:0 20px}
+  .nav-links{display:none}
+  section{padding:64px 20px}
+  .page-hero{padding-top:110px}
+  footer{flex-direction:column;gap:8px;padding:20px}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <a class="nav-logo" href="index.html">Ihsan<em>.</em></a>
+  <div class="nav-links">
+    <a href="index.html">Beranda</a>
+    <a href="layanan.html" class="active">Layanan</a>
+    <a href="index.html#projects">Proyek</a>
+    <a href="index.html#contact">Kontak</a>
+  </div>
+  <a class="nav-cta" data-wa="Halo ARTech, saya ingin konsultasi." href="#" target="_blank" rel="noopener noreferrer">Konsultasi</a>
+</nav>
+
+<header class="page-hero">
+  <section style="padding-top:0;padding-bottom:0">
+    <div class="label reveal">Layanan</div>
+    <h1 class="reveal">Website, aplikasi, dan analisis data <em>yang benar-benar dipakai.</em></h1>
+    <p class="reveal">Jasa pembuatan website, aplikasi, dan analisis data untuk UMKM, bisnis, dan institusi. Pilih paket yang sesuai, lihat detail dan kisaran harganya, lalu konsultasi gratis lewat WhatsApp.</p>
+    <div class="hero-actions reveal">
+      <a class="btn-primary" data-wa="Halo ARTech, saya ingin konsultasi tentang pembuatan website/aplikasi." href="#" target="_blank" rel="noopener noreferrer">Konsultasi via WhatsApp</a>
+      <a class="btn-ghost" href="index.html#projects">Lihat portofolio</a>
+    </div>
+  </section>
+</header>
+
+<div class="sec-divider"></div>
+
+<section id="paket">
+  <div class="label reveal">Paket &amp; harga</div>
+  <h2 class="reveal">Pilih paket <em>yang sesuai</em></h2>
+  <p class="sec-sub reveal">Harga berupa kisaran atau harga mulai dari. Tekan "Lihat detail" untuk melihat isi paket, yang tidak termasuk, dan estimasi waktunya.</p>
+  <div id="serviceList" class="svc-wrap"></div>
+</section>
+
+<div class="sec-divider"></div>
+
+<section id="cara-kerja">
+  <div class="label reveal">Cara kerja</div>
+  <h2 class="reveal">Dari ide <em>sampai tayang</em></h2>
+  <div class="svc-steps reveal">
+    <div><b>1</b><span>Konsultasi gratis lewat WhatsApp</span></div>
+    <div><b>2</b><span>Mockup / demo tampilan</span></div>
+    <div><b>3</b><span>DP, lalu pengerjaan</span></div>
+    <div><b>4</b><span>Revisi, peluncuran, perawatan</span></div>
+  </div>
+</section>
+
+<div class="sec-divider"></div>
+
+<section id="faq">
+  <div class="label reveal">FAQ</div>
+  <h2 class="reveal">Pertanyaan <em>yang sering muncul</em></h2>
+  <div class="faq reveal">
+    <details>
+      <summary>Bagaimana cara memulai?</summary>
+      <p>Klik tombol WhatsApp dan ceritakan kebutuhanmu. Setelah itu kamu mengisi formulir singkat (brief), lalu kami mengirim penawaran.</p>
+    </details>
+    <details>
+      <summary>Apakah harga yang tertera sudah final?</summary>
+      <p>Harga di halaman ini berupa kisaran atau harga mulai dari. Harga final ditentukan setelah konsultasi, sesuai kebutuhan dan kompleksitas proyek, dan tertulis di penawaran.</p>
+    </details>
+    <details>
+      <summary>Bagaimana pembayarannya?</summary>
+      <p>Skema pembayaran, termasuk uang muka dan pelunasan, dicantumkan di penawaran dan kontrak sebelum pekerjaan dimulai. Pembayaran bisa lewat transfer bank, e-wallet, atau QRIS.</p>
+    </details>
+    <details>
+      <summary>Bisakah saya melihat contoh hasil kerja?</summary>
+      <p>Bisa. Lihat bagian <a href="index.html#projects">Proyek</a> di portofolio, termasuk demo website untuk UMKM.</p>
+    </details>
+  </div>
+</section>
+
+<div class="cta-band">
+  <h2 class="reveal">Siap <em>mulai?</em></h2>
+  <p class="reveal">Ceritakan kebutuhanmu, konsultasi pertama gratis.</p>
+  <div class="svc-cta reveal">
+    <a class="btn-primary" data-wa="Halo ARTech, saya ingin konsultasi tentang pembuatan website/aplikasi." href="#" target="_blank" rel="noopener noreferrer">Konsultasi via WhatsApp</a>
+  </div>
+</div>
+
+<footer>
+  <span>ARTech by Poi · Muhammad Ihsan Al Riawi</span>
+  <a href="index.html">← Kembali ke portofolio</a>
+</footer>
+
+<script src="js/config.js"></script>
+<script>
+  (function () {
+    var WA = (window.APP_CONFIG && window.APP_CONFIG.WA_NUMBER) || "";
+    document.querySelectorAll("[data-wa]").forEach(function (a) {
+      a.href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(a.dataset.wa);
+    });
+  })();
+</script>
+<script src="js/api.js" defer></script>
+<script src="js/polish.js" defer></script>
+<script src="js/services.js" defer></script>
+</body>
+</html>

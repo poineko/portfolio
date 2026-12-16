@@ -73,3 +73,9 @@
 .svc-list.no li::before { content: "✕"; background: rgba(255, 140, 140, 0.12); color: #ff8c8c; }
 .svc-note { margin-top: 22px; padding-top: 16px; border-top: 0.5px solid var(--border); font-size: 12px; color: var(--muted); }
 .svc-d-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+/* ── Ringkasan layanan di beranda ── */
+.svc-teaser { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 36px; }
+.svc-teaser > div { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 22px; }
+.svc-teaser h3 { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.svc-teaser p { font-size: 13px; color: var(--muted); line-height: 1.7; }
