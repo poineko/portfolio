@@ -461,6 +461,9 @@
           margin-left: 0;
         }
       }
+      .sheet + .sheet {
+        margin-top: 24px;
+      }
       @media print {
         body {
           background: #fff;
@@ -474,6 +477,32 @@
         .sheet {
           margin: 0;
           box-shadow: none;
+        }
+        .sheet + .sheet {
+          margin-top: 0;
+        }
+        .page-break {
+          break-before: page;
+          page-break-before: always;
+        }
+      }
+      @media screen and (max-width: 800px) {
+        .sheet {
+          width: 100%;
+          min-height: auto;
+          padding: 22px 18px;
+        }
+        .toolbar .tip {
+          display: none;
+        }
+        .top {
+          flex-direction: column;
+        }
+        .meta {
+          text-align: left;
+        }
+        .kv {
+          margin-left: 0;
         }
       }
     </style>
@@ -664,7 +693,7 @@
               ? d.quoteRefs.map((r) => r.number).filter(Boolean).join(", ")
               : d.quoteNumber || "";
 
-          // Baris utama tabel tagihan (ringkas, bersih, tidak bertumpuk teks)
+          // Baris utama tabel tagihan (ringkas & bersih)
           const rows = items
             .map((i, n) => `<tr>
               <td class="c">${n + 1}</td>
@@ -678,10 +707,10 @@
             </tr>`)
             .join("");
 
-          // Blok Rincian Modul & Hasil Kalkulasi per penawaran
-          const quoteBlocks = items
+          // Lembar Lampiran: tiap penawaran jadi 1 lembar A4 sendiri lengkap dengan Header/Kop
+          const quoteSheets = items
             .filter((i) => i.quoteData && Array.isArray(i.quoteData.modules) && i.quoteData.modules.length)
-            .map((i) => {
+            .map((i, idx) => {
               const qd = i.quoteData;
               const mods = qd.modules.filter((m) => m && m.name);
               const exts = (Array.isArray(qd.ext) ? qd.ext : []).filter((x) => x && x.name && num(x.cost) > 0);
@@ -695,8 +724,8 @@
               const fin = qd.finalTotal != null ? num(qd.finalTotal) : rough - disc;
 
               const modRows = mods
-                .map((m, idx) => `<tr>
-                  <td class="c">${idx + 1}</td>
+                .map((m, mi) => `<tr>
+                  <td class="c">${mi + 1}</td>
                   <td>${esc(m.name)}</td>
                   <td class="c">${esc(m.level || "-")}</td>
                   <td class="c">${num(m.days)}</td>
@@ -709,34 +738,41 @@
                 .join("");
 
               return `
-                <section class="q-section">
-                  <div class="q-section-title">Rincian Modul ${i.quoteNumber ? "— " + esc(i.quoteNumber) : ""}</div>
-                  <table class="mod-tbl">
-                    <thead>
-                      <tr>
-                        <th class="c" style="width:32px">No</th>
-                        <th>Modul / Fitur</th>
-                        <th class="c" style="width:80px">Kesulitan</th>
-                        <th class="c" style="width:52px">Hari</th>
-                        <th class="c" style="width:68px">Jam/Hari</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${modRows}
-                    </tbody>
-                  </table>
-                  ${extRows ? `<table class="mod-tbl"><thead><tr><th colspan="4">Biaya Eksternal</th><th class="r" style="width:120px">Biaya</th></tr></thead><tbody>${extRows}</tbody></table>` : ""}
-                  <table class="sum-tbl">
-                    <tr><td>Total jam kerja</td><td>${totalHours} jam</td></tr>
-                    <tr><td>Biaya tenaga kerja</td><td>${rp(labor)}</td></tr>
-                    <tr><td>Biaya eksternal</td><td>${rp(extCost)}</td></tr>
-                    <tr><td>Base cost (HPP)</td><td>${rp(hpp)}</td></tr>
-                    <tr><td>Margin (${num(qd.margin)}%)</td><td>${rp(marginAmt)}</td></tr>
-                    <tr><td>Harga kasar (kalkulator)</td><td>${rp(rough)}</td></tr>
-                    ${disc ? `<tr><td>Potongan</td><td>− ${rp(disc)}</td></tr>` : ""}
-                    <tr class="sum-grand"><td>Harga final penawaran</td><td>${rp(fin)}</td></tr>
-                  </table>
-                </section>`;
+      <article class="sheet page-break">
+        ${top(p, "LAMPIRAN", [
+          ["Ref. Invoice", esc(doc.number)],
+          ...(i.quoteNumber ? [["Ref. Penawaran", esc(i.quoteNumber)]] : []),
+          ["Tanggal", tgl(doc.issuedAt)],
+          ["Lampiran", `Hal. ${idx + 2}`],
+        ])}
+        <div class="project" style="margin-top:16px"><span class="lbl">Proyek</span>${esc(i.description)}</div>
+        <div class="q-section-title" style="margin-top:14px">Rincian Modul &amp; Lingkup Pekerjaan</div>
+        <table class="mod-tbl">
+          <thead>
+            <tr>
+              <th class="c" style="width:32px">No</th>
+              <th>Modul / Fitur</th>
+              <th class="c" style="width:76px">Kesulitan</th>
+              <th class="c" style="width:48px">Hari</th>
+              <th class="c" style="width:68px">Jam/Hari</th>
+            </tr>
+          </thead>
+          <tbody>${modRows}</tbody>
+        </table>
+        ${extRows ? `<div class="q-section-title" style="margin-top:12px">Biaya Eksternal</div><table class="mod-tbl"><thead><tr><th colspan="4">Item</th><th class="r" style="width:120px">Biaya</th></tr></thead><tbody>${extRows}</tbody></table>` : ""}
+        <div class="q-section-title" style="margin-top:12px">Ringkasan Perhitungan</div>
+        <table class="sum-tbl">
+          <tr><td>Total jam kerja</td><td>${totalHours} jam</td></tr>
+          <tr><td>Biaya tenaga kerja</td><td>${rp(labor)}</td></tr>
+          <tr><td>Biaya eksternal</td><td>${rp(extCost)}</td></tr>
+          <tr><td>Base cost (HPP)</td><td>${rp(hpp)}</td></tr>
+          <tr><td>Margin (${num(qd.margin)}%)</td><td>${rp(marginAmt)}</td></tr>
+          <tr><td>Harga kasar (kalkulator)</td><td>${rp(rough)}</td></tr>
+          ${disc ? `<tr><td>Potongan</td><td>− ${rp(disc)}</td></tr>` : ""}
+          <tr class="sum-grand"><td>Harga final penawaran</td><td>${rp(fin)}</td></tr>
+        </table>
+        ${footer(p)}
+      </article>`;
             })
             .join("");
 
@@ -762,52 +798,12 @@
           ${dp ? `<tr><td>Uang muka (DP) ${dp}%</td><td>${rp(dpAmt)}</td></tr><tr><td>Sisa pembayaran</td><td>${rp(total - dpAmt)}</td></tr>` : ""}
         </table>
         <p class="words"><span class="lbl">Terbilang</span>${esc(kata(total))}</p>
-        ${quoteBlocks}
-        ${p.paymentInfo || p.qrisUrl ? `<section class="box"><div class="lbl">Pembayaran</div>${p.paymentInfo ? `<div>${nl(p.paymentInfo)}</div>` : ""}${p.qrisUrl ? `<img class="qris" src="${esc(p.qrisUrl)}" alt="QRIS">` : ""}</section>` : ""}
+        ${p.paymentInfo || p.qrisUrl ? `<section class="box"><div class="lbl">Pembayaran</div><div class="pay-grid"><div>${p.paymentInfo ? nl(p.paymentInfo) : ""}</div>${p.qrisUrl ? `<img class="qris" src="${esc(p.qrisUrl)}" alt="QRIS">` : ""}</div></section>` : ""}
         ${d.notes ? `<section class="box"><div class="lbl">Catatan</div><div>${nl(d.notes)}</div></section>` : ""}
         ${signature(p, doc)}
         ${footer(p)}
-      </article>`;
-        }
-
-        function quoteHTML(doc, p) {
-          const d = doc.data || {};
-          const modules = (Array.isArray(d.modules) ? d.modules : []).filter(
-            (m) => m && m.name,
-          );
-          const included = (Array.isArray(d.ext) ? d.ext : []).filter(
-            (x) => x && x.name && num(x.cost) > 0,
-          );
-          const rough = num(d.roughTotal);
-          const discount = num(d.discount);
-          const final =
-            d.finalTotal != null ? num(d.finalTotal) : rough - discount;
-          return `
-      <article class="sheet">
-        ${stamp(doc.status)}
-        ${top(p, "PENAWARAN", [
-          ["Nomor", esc(doc.number)],
-          ["Tanggal", tgl(doc.issuedAt)],
-        ])}
-        ${clientBlock(doc.client, "Ditujukan kepada")}
-        ${d.projectName ? `<div class="project"><span class="lbl">Proyek</span>${esc(d.projectName)}</div>` : ""}
-        <section class="box">
-          <div class="lbl">Lingkup pekerjaan</div>
-          <ol class="scope">${modules.map((m) => `<li>${esc(m.name)}</li>`).join("")}</ol>
-        </section>
-        ${
-          included.length
-            ? `<section class="box"><div class="lbl">Sudah termasuk biaya</div><div>${included.map((x) => esc(x.name)).join(", ")}</div></section>`
-            : ""
-        }
-        <table class="totals">
-          ${discount ? `<tr><td>Harga</td><td>${rp(rough)}</td></tr><tr><td>Potongan</td><td>− ${rp(discount)}</td></tr>` : ""}
-          <tr class="grand"><td>Total penawaran</td><td>${rp(final)}</td></tr>
-        </table>
-        <p class="words"><span class="lbl">Terbilang</span>${esc(kata(final))}</p>
-        ${signature(p, doc)}
-        ${footer(p)}
-      </article>`;
+      </article>
+      ${quoteSheets}`;
         }
 
         function contractHTML(doc, p) {
