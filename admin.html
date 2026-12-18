@@ -3326,6 +3326,7 @@
         }
 
         /* invoice */
+                /* invoice */
         function invoiceFormHTML(doc) {
           const d = (doc && doc.data) || {};
           const clientOpts = dstate.clients
@@ -3336,15 +3337,15 @@
             .join("");
           return `
             <label class="field"><span>Klien *</span><select id="i_client">${clientOpts}</select></label>
-            <label class="field"><span>Isi dari penawaran <i class="hint">— harga mengikuti penawaran klien ini</i></span><select id="i_quote"><option value="">— tidak, isi manual —</option></select></label>
+            <label class="field"><span>Tambahkan dari penawaran <i class="hint">— bisa lebih dari satu penawaran</i></span><select id="i_quote"><option value="">— pilih penawaran —</option></select></label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
               <label class="field"><span>Tanggal terbit</span><input type="date" id="i_issued" value="${esc(doc ? doc.issuedAt : todayWIB())}"></label>
               <label class="field"><span>Jatuh tempo</span><input type="date" id="i_due" value="${esc(d.dueDate || "")}"></label>
             </div>
-            <label class="field"><span>Nama proyek / paket</span><input type="text" id="i_project" maxlength="200" value="${esc(d.projectName || "")}"></label>
+            <label class="field"><span>Nama proyek</span><input type="text" id="i_project" maxlength="200" value="${esc(d.projectName || "")}"></label>
             <div class="field">
-              <span>Rincian tagihan <i class="hint">— apa saja yang ditagihkan</i></span>
-              <div class="q-row i-row q-head"><span>Deskripsi</span><span>Jumlah</span><span>Harga satuan (Rp)</span><span></span></div>
+              <span>Rincian tagihan <i class="hint">— tiap baris punya rincian pekerjaan di bawahnya</i></span>
+              <div class="q-row i-row q-head"><span>Judul / deskripsi</span><span>Jumlah</span><span>Harga satuan (Rp)</span><span></span></div>
               <div id="i_items"></div>
               <button class="btn btn-sm" type="button" id="i_add" style="align-self:flex-start">+ Tambah baris</button>
             </div>
@@ -3357,33 +3358,36 @@
         }
 
         function addInvoiceRow(it) {
-          const d = it || { description: "", qty: 1, price: 0 };
-          const row = document.createElement("div");
-          row.className = "q-row i-row i-line";
-          row.innerHTML = `
-            <input type="text" class="i-desc" maxlength="200" placeholder="Deskripsi" value="${esc(d.description)}">
-            <input type="number" class="i-qty" min="0" value="${qn(d.qty)}">
-            <input type="number" class="i-price" min="0" value="${qn(d.price)}">
-            <button type="button" class="btn btn-sm btn-danger i-rm" aria-label="Hapus baris">×</button>`;
-          $("#i_items").appendChild(row);
+          const d = it || { description: "", qty: 1, price: 0, details: [] };
+          const wrap = document.createElement("div");
+          wrap.className = "i-line";
+          wrap.dataset.quote = d.quoteId || "";
+          wrap.dataset.qnum = d.quoteNumber || "";
+          wrap.innerHTML = `
+            <div class="q-row i-row">
+              <input type="text" class="i-desc" maxlength="200" placeholder="Judul / deskripsi" value="${esc(d.description)}">
+              <input type="number" class="i-qty" min="0" value="${qn(d.qty)}">
+              <input type="number" class="i-price" min="0" value="${qn(d.price)}">
+              <button type="button" class="btn btn-sm btn-danger i-rm" aria-label="Hapus baris">×</button>
+            </div>
+            <textarea class="i-det" placeholder="Rincian pekerjaan (satu baris = satu poin), tampil di invoice" style="min-height:64px;margin-bottom:14px;font-size:13px">${esc((d.details || []).join("\n"))}</textarea>`;
+          $("#i_items").appendChild(wrap);
         }
 
         function invoiceItems() {
-          return [...document.querySelectorAll("#i_items .i-line")].map(
-            (r) => ({
-              description: r.querySelector(".i-desc").value.trim(),
-              qty: qn(r.querySelector(".i-qty").value),
-              price: qn(r.querySelector(".i-price").value),
-            }),
-          );
+          return [...document.querySelectorAll("#i_items .i-line")].map((r) => ({
+            description: r.querySelector(".i-desc").value.trim(),
+            qty: qn(r.querySelector(".i-qty").value),
+            price: qn(r.querySelector(".i-price").value),
+            details: r.querySelector(".i-det").value.split("\n").map((s) => s.trim()).filter(Boolean),
+            quoteId: r.dataset.quote ? Number(r.dataset.quote) : null,
+            quoteNumber: r.dataset.qnum || "",
+          }));
         }
 
         function invoiceNumbers() {
           const sub = invoiceItems().reduce((s, i) => s + i.qty * i.price, 0);
-          const discount = Math.min(
-            Math.max(qn($("#i_discount").value), 0),
-            sub,
-          );
+          const discount = Math.min(Math.max(qn($("#i_discount").value), 0), sub);
           const total = sub - discount;
           const dp = Math.min(100, Math.max(0, qn($("#i_dp").value)));
           const dpAmt = Math.round((total * dp) / 100);
@@ -3394,15 +3398,11 @@
           const box = $("#i_total");
           if (!box) return;
           const n = invoiceNumbers();
-          const line = (a, b) =>
-            `<div class="q-line"><span>${a}</span><strong>${b}</strong></div>`;
+          const line = (a, b) => `<div class="q-line"><span>${a}</span><strong>${b}</strong></div>`;
           box.innerHTML =
             line("Subtotal", rp(n.sub)) +
             (n.discount ? line("Potongan", "− " + rp(n.discount)) : "") +
-            (n.dp
-              ? line(`Uang muka (${n.dp}%)`, rp(n.dpAmt)) +
-                line("Sisa pembayaran", rp(n.total - n.dpAmt))
-              : "") +
+            (n.dp ? line(`Uang muka (${n.dp}%)`, rp(n.dpAmt)) + line("Sisa pembayaran", rp(n.total - n.dpAmt)) : "") +
             `<div class="q-total">${rp(n.total)}</div><p class="hint">Total tagihan</p>`;
         }
 
@@ -3410,21 +3410,14 @@
           const cid = Number($("#i_client") && $("#i_client").value);
           if (!cid) return;
           try {
-            const quotes = await request(
-              `/admin/documents?type=quote&clientId=${cid}`,
-            );
+            const quotes = await request(`/admin/documents?type=quote&clientId=${cid}`);
             const sel = $("#i_quote");
             if (!sel) return; // jendela sudah ditutup
-            const usable = quotes.filter(
-              (q) => q.status !== "cancelled" && q.status !== "rejected",
-            );
+            const usable = quotes.filter((q) => q.status !== "cancelled" && q.status !== "rejected");
             sel.innerHTML =
               `<option value="">${usable.length ? "— pilih penawaran —" : "— klien ini belum punya penawaran —"}</option>` +
               usable
-                .map(
-                  (q) =>
-                    `<option value="${q.id}">${esc(q.number)} · ${esc(q.issuedAt)} · ${STATUS_LABEL[q.status]}</option>`,
-                )
+                .map((q) => `<option value="${q.id}">${esc(q.number)} · ${esc(q.issuedAt)} · ${STATUS_LABEL[q.status]}</option>`)
                 .join("");
           } catch {
             /* abaikan */
@@ -3432,23 +3425,46 @@
         }
 
         async function applyQuote(id) {
+          const sel = $("#i_quote");
+          const already = [...document.querySelectorAll("#i_items .i-line")].some((r) => Number(r.dataset.quote) === id);
+          if (already) {
+            if (sel) sel.value = "";
+            return toast("Penawaran ini sudah ada di tagihan", "error");
+          }
           try {
             const q = await request(`/admin/documents/${id}`);
             const d = q.data || {};
-            if (d.projectName) $("#i_project").value = d.projectName;
-            $("#i_items").innerHTML = "";
+            const details = [
+              ...(Array.isArray(d.modules) ? d.modules.map((m) => m && m.name).filter(Boolean) : []),
+              ...(Array.isArray(d.ext)
+                ? d.ext.filter((x) => x && x.name && qn(x.cost) > 0).map((x) => `Termasuk: ${x.name}`)
+                : []),
+            ];
+            // buang baris kosong sebelum menambah
+            document.querySelectorAll("#i_items .i-line").forEach((r) => {
+              const blank =
+                !r.querySelector(".i-desc").value.trim() &&
+                !qn(r.querySelector(".i-price").value) &&
+                !r.querySelector(".i-det").value.trim();
+              if (blank) r.remove();
+            });
             addInvoiceRow({
-              description:
-                d.projectName || `Pekerjaan sesuai penawaran ${q.number}`,
+              description: d.projectName || `Pekerjaan sesuai penawaran ${q.number}`,
               qty: 1,
               price: d.roughTotal ?? d.finalTotal ?? 0,
+              details,
+              quoteId: q.id,
+              quoteNumber: q.number,
             });
-            $("#i_discount").value = d.discount || 0;
-            dstate.quoteRef = { id: q.id, number: q.number };
+            if (!$("#i_project").value.trim() && d.projectName) $("#i_project").value = d.projectName;
+            $("#i_discount").value = qn($("#i_discount").value) + qn(d.discount);
             renderInvoiceTotal();
-            toast(`Harga diisi dari ${q.number}`);
+            toast(`${q.number} ditambahkan ke tagihan`);
           } catch (err) {
             toast(err.message, "error");
+          } finally {
+            const s = $("#i_quote");
+            if (s) s.value = "";
           }
         }
 
@@ -3459,18 +3475,8 @@
           }
           dstate.mode = "invoice";
           dstate.editId = doc ? doc.id : null;
-          dstate.quoteRef =
-            doc && doc.data.quoteId
-              ? { id: doc.data.quoteId, number: doc.data.quoteNumber }
-              : null;
-          openDocModal(
-            doc ? `Edit ${doc.number}` : "Invoice baru",
-            invoiceFormHTML(doc),
-          );
-          const items =
-            doc && doc.data.items && doc.data.items.length
-              ? doc.data.items
-              : [null];
+          openDocModal(doc ? `Edit ${doc.number}` : "Invoice baru", invoiceFormHTML(doc));
+          const items = doc && doc.data.items && doc.data.items.length ? doc.data.items : [null];
           items.forEach((it) => addInvoiceRow(it));
           renderInvoiceTotal();
           loadQuoteOptions();
@@ -3480,9 +3486,12 @@
           const clientId = Number($("#i_client").value);
           if (!clientId) throw new Error("Pilih klien dulu");
           const items = invoiceItems().filter((i) => i.description);
-          if (!items.length)
-            throw new Error("Isi minimal satu baris rincian tagihan");
+          if (!items.length) throw new Error("Isi minimal satu baris rincian tagihan");
           const n = invoiceNumbers();
+          const refs = new Map();
+          items.forEach((i) => {
+            if (i.quoteId && !refs.has(i.quoteId)) refs.set(i.quoteId, i.quoteNumber);
+          });
           const data = {
             projectName: $("#i_project").value.trim(),
             dueDate: $("#i_due").value,
@@ -3490,20 +3499,12 @@
             discount: n.discount,
             dpPercent: n.dp,
             notes: $("#i_notes").value.trim(),
-            quoteId: dstate.quoteRef ? dstate.quoteRef.id : null,
-            quoteNumber: dstate.quoteRef ? dstate.quoteRef.number : "",
+            quoteRefs: [...refs].map(([id, number]) => ({ id, number })),
           };
           const issuedAt = $("#i_issued").value || undefined;
           if (dstate.editId)
-            await request(`/admin/documents/${dstate.editId}`, {
-              method: "PUT",
-              body: { clientId, issuedAt, data },
-            });
-          else
-            await request("/admin/documents", {
-              method: "POST",
-              body: { type: "invoice", clientId, issuedAt, data },
-            });
+            await request(`/admin/documents/${dstate.editId}`, { method: "PUT", body: { clientId, issuedAt, data } });
+          else await request("/admin/documents", { method: "POST", body: { type: "invoice", clientId, issuedAt, data } });
         }
 
         /* pengaturan usaha */
