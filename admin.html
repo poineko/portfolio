@@ -3337,7 +3337,13 @@
             .join("");
           return `
             <label class="field"><span>Klien *</span><select id="i_client">${clientOpts}</select></label>
-            <label class="field"><span>Tambahkan dari penawaran <i class="hint">— bisa lebih dari satu penawaran</i></span><select id="i_quote"><option value="">— pilih penawaran —</option></select></label>
+            <div class="field">
+              <span>Tambahkan dari penawaran <i class="hint">— pilih lalu klik Tambah (bisa lebih dari satu)</i></span>
+              <div class="inline">
+                <select id="i_quote"><option value="">— pilih penawaran —</option></select>
+                <button type="button" class="btn btn-sm btn-primary" id="i_addQuote">+ Tambah</button>
+              </div>
+            </div>
             <label class="field"><span>Tambahkan alur / ringkasan dari brief <i class="hint">— opsional</i></span><select id="i_brief"><option value="">— pilih brief —</option></select></label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
               <label class="field"><span>Tanggal terbit</span><input type="date" id="i_issued" value="${esc(doc ? doc.issuedAt : todayWIB())}"></label>
@@ -3364,6 +3370,7 @@
           wrap.className = "i-line";
           wrap.dataset.quote = d.quoteId || "";
           wrap.dataset.qnum = d.quoteNumber || "";
+          wrap.dataset.discount = qn(d.quoteDiscount || (d.quoteData && d.quoteData.discount));
           wrap._quoteData = d.quoteData || null;
           wrap.innerHTML = `
             <div class="q-row i-row">
@@ -3385,6 +3392,7 @@
             quoteId: r.dataset.quote ? Number(r.dataset.quote) : null,
             quoteNumber: r.dataset.qnum || "",
             quoteData: r._quoteData || null,
+            quoteDiscount: qn(r.dataset.discount),
           }));
         }
 
@@ -3497,7 +3505,7 @@
               details,
               quoteId: q.id,
               quoteNumber: q.number,
-              // data terstruktur dari penawaran agar tampil rapi sebagai tabel di invoice
+              quoteDiscount: qn(d.discount),
               quoteData: {
                 rate: qn(d.rate),
                 margin: qn(d.margin),
@@ -3611,6 +3619,12 @@
         /* event */
         dm.addEventListener("click", (e) => {
           if (e.target.closest("[data-dclose]")) return closeDocModal();
+          if (e.target.closest("#i_addQuote")) {
+            const sel = $("#i_quote");
+            const id = sel && Number(sel.value);
+            if (!id) return toast("Pilih penawaran dulu di dropdown", "error");
+            return applyQuote(id);
+          }
           if (e.target.closest("#i_add")) {
             addInvoiceRow();
             renderInvoiceTotal();
@@ -3620,7 +3634,12 @@
           }
           const rm = e.target.closest(".i-rm");
           if (rm) {
-            rm.closest(".i-line").remove();
+            const line = rm.closest(".i-line");
+            const rowDisc = qn(line && line.dataset.discount);
+            if (rowDisc > 0 && $("#i_discount")) {
+              $("#i_discount").value = Math.max(0, qn($("#i_discount").value) - rowDisc);
+            }
+            line.remove();
             renderInvoiceTotal();
           }
         });
@@ -3631,9 +3650,7 @@
           if (e.target.id === "i_client") {
             loadQuoteOptions();
             loadBriefOptions();
-          } else if (e.target.id === "i_quote" && e.target.value)
-            applyQuote(Number(e.target.value));
-          else if (e.target.id === "i_brief" && e.target.value)
+          } else if (e.target.id === "i_brief" && e.target.value)
             applyBrief(Number(e.target.value));
         });
         document.addEventListener("keydown", (e) => {
