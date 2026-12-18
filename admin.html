@@ -3364,6 +3364,7 @@
           wrap.className = "i-line";
           wrap.dataset.quote = d.quoteId || "";
           wrap.dataset.qnum = d.quoteNumber || "";
+          wrap._quoteData = d.quoteData || null;
           wrap.innerHTML = `
             <div class="q-row i-row">
               <input type="text" class="i-desc" maxlength="200" placeholder="Judul / deskripsi" value="${esc(d.description)}">
@@ -3375,7 +3376,7 @@
           $("#i_items").appendChild(wrap);
         }
 
-        function invoiceItems() {
+       function invoiceItems() {
           return [...document.querySelectorAll("#i_items .i-line")].map((r) => ({
             description: r.querySelector(".i-desc").value.trim(),
             qty: qn(r.querySelector(".i-qty").value),
@@ -3383,6 +3384,7 @@
             details: r.querySelector(".i-det").value.split("\n").map((s) => s.trim()).filter(Boolean),
             quoteId: r.dataset.quote ? Number(r.dataset.quote) : null,
             quoteNumber: r.dataset.qnum || "",
+            quoteData: r._quoteData || null,
           }));
         }
 
@@ -3495,6 +3497,16 @@
               details,
               quoteId: q.id,
               quoteNumber: q.number,
+              // data terstruktur dari penawaran agar tampil rapi sebagai tabel di invoice
+              quoteData: {
+                rate: qn(d.rate),
+                margin: qn(d.margin),
+                discount: qn(d.discount),
+                roughTotal: qn(d.roughTotal),
+                finalTotal: qn(d.finalTotal),
+                modules: Array.isArray(d.modules) ? d.modules : [],
+                ext: Array.isArray(d.ext) ? d.ext : [],
+              },
             });
             if (!$("#i_project").value.trim() && d.projectName) $("#i_project").value = d.projectName;
             $("#i_discount").value = qn($("#i_discount").value) + qn(d.discount);

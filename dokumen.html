@@ -226,6 +226,70 @@
       .item-d li {
         padding: 1px 0;
       }
+      .q-section {
+        margin-top: 18px;
+        break-inside: avoid;
+      }
+      .q-section-title {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin-bottom: 6px;
+      }
+      table.mod-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        margin-bottom: 10px;
+      }
+      table.mod-tbl th {
+        text-align: left;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--ink);
+        background: var(--soft);
+      }
+      table.mod-tbl td {
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      table.mod-tbl .c {
+        text-align: center;
+        white-space: nowrap;
+      }
+      table.mod-tbl .r {
+        text-align: right;
+        white-space: nowrap;
+      }
+      table.sum-tbl {
+        width: 100%;
+        max-width: 340px;
+        margin-left: auto;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      table.sum-tbl td {
+        padding: 5px 8px;
+        border-bottom: 1px solid var(--line);
+      }
+      table.sum-tbl td:last-child {
+        text-align: right;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      table.sum-tbl tr.sum-grand td {
+        border-top: 1.5px solid var(--ink);
+        border-bottom: 0;
+        font-size: 14px;
+        font-weight: 800;
+        padding-top: 8px;
+      }
       .item-ref {
         display: inline-block;
         margin-top: 2px;
@@ -597,29 +661,85 @@
           const dpAmt = Math.round((total * dp) / 100);
           const refs =
             Array.isArray(d.quoteRefs) && d.quoteRefs.length
-              ? d.quoteRefs
-                  .map((r) => r.number)
-                  .filter(Boolean)
-                  .join(", ")
+              ? d.quoteRefs.map((r) => r.number).filter(Boolean).join(", ")
               : d.quoteNumber || "";
+
+          // Baris utama tabel tagihan (ringkas, bersih, tidak bertumpuk teks)
           const rows = items
-            .map((i, n) => {
-              const det = (Array.isArray(i.details) ? i.details : []).filter(Boolean);
-              const listHTML = det.length
-                ? `<div style="margin-top:6px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Rincian modul &amp; hasil:</div><ol class="item-d">${det
-                    .map((x) => `<li>${esc(x)}</li>`)
-                    .join("")}</ol>`
-                : "";
-              const refBadge = i.quoteNumber
-                ? `<div style="font-size:11px;font-weight:600;color:var(--accent);margin-top:2px">Ref. ${esc(i.quoteNumber)}</div>`
-                : "";
-              return `<tr>
-          <td class="c">${n + 1}</td>
-          <td><div class="item-t">${esc(i.description)}</div>${refBadge}${listHTML}</td>
-          <td class="r">${esc(num(i.qty))}</td><td class="r">${rp(i.price)}</td><td class="r">${rp(num(i.qty) * num(i.price))}</td>
-        </tr>`;
+            .map((i, n) => `<tr>
+              <td class="c">${n + 1}</td>
+              <td>
+                <div class="item-t">${esc(i.description)}</div>
+                ${i.quoteNumber ? `<div style="font-size:11px;font-weight:600;color:var(--accent);margin-top:2px">Ref. ${esc(i.quoteNumber)}</div>` : ""}
+              </td>
+              <td class="r">${esc(num(i.qty))}</td>
+              <td class="r">${rp(i.price)}</td>
+              <td class="r">${rp(num(i.qty) * num(i.price))}</td>
+            </tr>`)
+            .join("");
+
+          // Blok Rincian Modul & Hasil Kalkulasi per penawaran
+          const quoteBlocks = items
+            .filter((i) => i.quoteData && Array.isArray(i.quoteData.modules) && i.quoteData.modules.length)
+            .map((i) => {
+              const qd = i.quoteData;
+              const mods = qd.modules.filter((m) => m && m.name);
+              const exts = (Array.isArray(qd.ext) ? qd.ext : []).filter((x) => x && x.name && num(x.cost) > 0);
+              const totalHours = mods.reduce((s, m) => s + num(m.days) * num(m.hpd), 0);
+              const labor = totalHours * num(qd.rate);
+              const extCost = exts.reduce((s, x) => s + num(x.cost), 0);
+              const hpp = labor + extCost;
+              const marginAmt = Math.round((hpp * num(qd.margin)) / 100);
+              const rough = num(qd.roughTotal) || hpp + marginAmt;
+              const disc = num(qd.discount);
+              const fin = qd.finalTotal != null ? num(qd.finalTotal) : rough - disc;
+
+              const modRows = mods
+                .map((m, idx) => `<tr>
+                  <td class="c">${idx + 1}</td>
+                  <td>${esc(m.name)}</td>
+                  <td class="c">${esc(m.level || "-")}</td>
+                  <td class="c">${num(m.days)}</td>
+                  <td class="c">${num(m.hpd)}</td>
+                </tr>`)
+                .join("");
+
+              const extRows = exts
+                .map((x) => `<tr><td colspan="4">${esc(x.name)}</td><td class="r">${rp(x.cost)}</td></tr>`)
+                .join("");
+
+              return `
+                <section class="q-section">
+                  <div class="q-section-title">Rincian Modul ${i.quoteNumber ? "— " + esc(i.quoteNumber) : ""}</div>
+                  <table class="mod-tbl">
+                    <thead>
+                      <tr>
+                        <th class="c" style="width:32px">No</th>
+                        <th>Modul / Fitur</th>
+                        <th class="c" style="width:80px">Kesulitan</th>
+                        <th class="c" style="width:52px">Hari</th>
+                        <th class="c" style="width:68px">Jam/Hari</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${modRows}
+                    </tbody>
+                  </table>
+                  ${extRows ? `<table class="mod-tbl"><thead><tr><th colspan="4">Biaya Eksternal</th><th class="r" style="width:120px">Biaya</th></tr></thead><tbody>${extRows}</tbody></table>` : ""}
+                  <table class="sum-tbl">
+                    <tr><td>Total jam kerja</td><td>${totalHours} jam</td></tr>
+                    <tr><td>Biaya tenaga kerja</td><td>${rp(labor)}</td></tr>
+                    <tr><td>Biaya eksternal</td><td>${rp(extCost)}</td></tr>
+                    <tr><td>Base cost (HPP)</td><td>${rp(hpp)}</td></tr>
+                    <tr><td>Margin (${num(qd.margin)}%)</td><td>${rp(marginAmt)}</td></tr>
+                    <tr><td>Harga kasar (kalkulator)</td><td>${rp(rough)}</td></tr>
+                    ${disc ? `<tr><td>Potongan</td><td>− ${rp(disc)}</td></tr>` : ""}
+                    <tr class="sum-grand"><td>Harga final penawaran</td><td>${rp(fin)}</td></tr>
+                  </table>
+                </section>`;
             })
             .join("");
+
           return `
       <article class="sheet">
         ${stamp(doc.status)}
@@ -642,6 +762,7 @@
           ${dp ? `<tr><td>Uang muka (DP) ${dp}%</td><td>${rp(dpAmt)}</td></tr><tr><td>Sisa pembayaran</td><td>${rp(total - dpAmt)}</td></tr>` : ""}
         </table>
         <p class="words"><span class="lbl">Terbilang</span>${esc(kata(total))}</p>
+        ${quoteBlocks}
         ${p.paymentInfo || p.qrisUrl ? `<section class="box"><div class="lbl">Pembayaran</div>${p.paymentInfo ? `<div>${nl(p.paymentInfo)}</div>` : ""}${p.qrisUrl ? `<img class="qris" src="${esc(p.qrisUrl)}" alt="QRIS">` : ""}</section>` : ""}
         ${d.notes ? `<section class="box"><div class="lbl">Catatan</div><div>${nl(d.notes)}</div></section>` : ""}
         ${signature(p, doc)}
