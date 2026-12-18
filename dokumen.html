@@ -449,25 +449,7 @@
         text-align: center;
       }
 
-      @media screen and (max-width: 800px) {
-        .sheet {
-          width: 100%;
-          min-height: auto;
-          padding: 22px 18px;
-        }
-        .toolbar .tip {
-          display: none;
-        }
-        .top {
-          flex-direction: column;
-        }
-        .meta {
-          text-align: left;
-        }
-        .kv {
-          margin-left: 0;
-        }
-      }
+      
       .sheet + .sheet {
         margin-top: 24px;
       }
@@ -511,6 +493,18 @@
         .kv {
           margin-left: 0;
         }
+      }
+      .pay-grid {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .pay-grid .qris {
+        margin-top: 0;
+        width: 140px;
+        max-height: 180px;
+        flex-shrink: 0;
       }
     </style>
   </head>
@@ -816,6 +810,46 @@
       ${quoteSheets}`;
         }
 
+        function quoteHTML(doc, p) {
+          const d = doc.data || {};
+          const modules = (Array.isArray(d.modules) ? d.modules : []).filter(
+            (m) => m && m.name,
+          );
+          const included = (Array.isArray(d.ext) ? d.ext : []).filter(
+            (x) => x && x.name && num(x.cost) > 0,
+          );
+          const rough = num(d.roughTotal);
+          const discount = num(d.discount);
+          const final =
+            d.finalTotal != null ? num(d.finalTotal) : rough - discount;
+          return `
+      <article class="sheet">
+        ${stamp(doc.status)}
+        ${top(p, "PENAWARAN", [
+          ["Nomor", esc(doc.number)],
+          ["Tanggal", tgl(doc.issuedAt)],
+        ])}
+        ${clientBlock(doc.client, "Ditujukan kepada")}
+        ${d.projectName ? `<div class="project"><span class="lbl">Proyek</span>${esc(d.projectName)}</div>` : ""}
+        <section class="box">
+          <div class="lbl">Lingkup pekerjaan</div>
+          <ol class="scope">${modules.map((m) => `<li>${esc(m.name)}</li>`).join("")}</ol>
+        </section>
+        ${
+          included.length
+            ? `<section class="box"><div class="lbl">Sudah termasuk biaya</div><div>${included.map((x) => esc(x.name)).join(", ")}</div></section>`
+            : ""
+        }
+        <table class="totals">
+          ${discount ? `<tr><td>Harga</td><td>${rp(rough)}</td></tr><tr><td>Potongan</td><td>− ${rp(discount)}</td></tr>` : ""}
+          <tr class="grand"><td>Total penawaran</td><td>${rp(final)}</td></tr>
+        </table>
+        <p class="words"><span class="lbl">Terbilang</span>${esc(kata(final))}</p>
+        ${signature(p, doc)}
+        ${footer(p)}
+      </article>`;
+        }
+
         function contractHTML(doc, p) {
           const d = doc.data || {};
           const c = doc.client;
@@ -891,8 +925,17 @@
         </section>
         ${isi}
         <section class="sign2">
-          <div><div>Pihak Pertama</div><div class="sign-space"></div><div class="strong">${esc(p.ownerName || name)}</div></div>
-          <div><div>Pihak Kedua</div><div class="sign-space"></div><div class="strong">${esc(c.name)}</div>${c.business ? `<div class="muted">${esc(c.business)}</div>` : ""}</div>
+          <div>
+            <div>Pihak Pertama</div>
+            ${p.ttdUrl ? `<img class="sign-img" src="${esc(p.ttdUrl)}" alt="Tanda tangan" onerror="this.outerHTML='<div class=&quot;sign-space&quot;></div>'">` : `<div class="sign-space"></div>`}
+            <div class="strong">${esc(p.ownerName || name)}</div>
+          </div>
+          <div>
+            <div>Pihak Kedua</div>
+            <div class="sign-space"></div>
+            <div class="strong">${esc(c.name)}</div>
+            ${c.business ? `<div class="muted">${esc(c.business)}</div>` : ""}
+          </div>
         </section>
         ${footer(p)}
       </article>`;
