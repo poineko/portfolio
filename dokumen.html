@@ -606,12 +606,12 @@
             .map((i, n) => {
               const det = (Array.isArray(i.details) ? i.details : []).filter(Boolean);
               const listHTML = det.length
-                ? `<div class="item-sub">Rincian modul &amp; lingkup pekerjaan:</div><ol class="item-d">${det
-                    .map((x) => `<li${/^Termasuk:/i.test(x) ? ' class="inc"' : ""}>${esc(x)}</li>`)
+                ? `<div style="margin-top:6px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)">Rincian modul &amp; hasil:</div><ol class="item-d">${det
+                    .map((x) => `<li>${esc(x)}</li>`)
                     .join("")}</ol>`
                 : "";
               const refBadge = i.quoteNumber
-                ? `<div class="item-ref">Ref. ${esc(i.quoteNumber)}</div>`
+                ? `<div style="font-size:11px;font-weight:600;color:var(--accent);margin-top:2px">Ref. ${esc(i.quoteNumber)}</div>`
                 : "";
               return `<tr>
           <td class="c">${n + 1}</td>

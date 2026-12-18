@@ -3338,6 +3338,7 @@
           return `
             <label class="field"><span>Klien *</span><select id="i_client">${clientOpts}</select></label>
             <label class="field"><span>Tambahkan dari penawaran <i class="hint">— bisa lebih dari satu penawaran</i></span><select id="i_quote"><option value="">— pilih penawaran —</option></select></label>
+            <label class="field"><span>Tambahkan alur / ringkasan dari brief <i class="hint">— opsional</i></span><select id="i_brief"><option value="">— pilih brief —</option></select></label>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
               <label class="field"><span>Tanggal terbit</span><input type="date" id="i_issued" value="${esc(doc ? doc.issuedAt : todayWIB())}"></label>
               <label class="field"><span>Jatuh tempo</span><input type="date" id="i_due" value="${esc(d.dueDate || "")}"></label>
@@ -3424,6 +3425,45 @@
           }
         }
 
+        async function loadBriefOptions() {
+          const cid = Number($("#i_client") && $("#i_client").value);
+          if (!cid) return;
+          try {
+            const briefs = await request(`/admin/documents?type=brief&clientId=${cid}`);
+            const sel = $("#i_brief");
+            if (!sel) return;
+            const answered = briefs.filter((b) => b.status === "answered");
+            sel.innerHTML =
+              `<option value="">${answered.length ? "— pilih brief yang sudah diisi —" : "— belum ada brief yang dijawab —"}</option>` +
+              answered
+                .map((b) => `<option value="${b.id}">${esc(b.number)} · ${esc(b.issuedAt)}</option>`)
+                .join("");
+          } catch {
+            /* abaikan */
+          }
+        }
+
+        async function applyBrief(id) {
+          try {
+            const b = await request(`/admin/documents/${id}`);
+            const items = (b.answers && b.answers.items) || [];
+            if (!items.length) return toast("Brief ini belum berisi jawaban", "error");
+            const summary = items
+              .map((it) => `• ${it.label}: ${it.value}`)
+              .join("\n");
+            const cur = $("#i_notes").value.trim();
+            $("#i_notes").value = cur
+              ? `${cur}\n\nRingkasan Brief (${b.number}):\n${summary}`
+              : `Ringkasan Brief (${b.number}):\n${summary}`;
+            toast(`Alur brief ${b.number} ditambahkan ke Catatan`);
+          } catch (err) {
+            toast(err.message, "error");
+          } finally {
+            const s = $("#i_brief");
+            if (s) s.value = "";
+          }
+        }
+
         async function applyQuote(id) {
           const sel = $("#i_quote");
           const already = [...document.querySelectorAll("#i_items .i-line")].some((r) => Number(r.dataset.quote) === id);
@@ -3480,6 +3520,7 @@
           items.forEach((it) => addInvoiceRow(it));
           renderInvoiceTotal();
           loadQuoteOptions();
+          loadBriefOptions();
         }
 
         async function saveInvoice() {
@@ -3575,9 +3616,13 @@
           if (dstate.mode === "invoice") renderInvoiceTotal();
         });
         dm.addEventListener("change", (e) => {
-          if (e.target.id === "i_client") loadQuoteOptions();
-          else if (e.target.id === "i_quote" && e.target.value)
+          if (e.target.id === "i_client") {
+            loadQuoteOptions();
+            loadBriefOptions();
+          } else if (e.target.id === "i_quote" && e.target.value)
             applyQuote(Number(e.target.value));
+          else if (e.target.id === "i_brief" && e.target.value)
+            applyBrief(Number(e.target.value));
         });
         document.addEventListener("keydown", (e) => {
           if (e.key === "Escape" && !dm.hidden) closeDocModal();
