@@ -3602,8 +3602,20 @@
                 <input type="hidden" id="p_qrisUrl" value="${esc(p.qrisUrl || "")}">
                 <input type="file" id="p_qrisFile" accept="image/jpeg,image/png,image/webp" hidden>
               </div>`;
-            openDocModal("Pengaturan usaha", fields + qris);
+              const ttd = `
+              <div class="field">
+                <span>Tanda tangan digital <i class="hint">— opsional, PNG transparan, tampil di dokumen</i></span>
+                <div class="thumb-preview" id="p_ttdPreview" style="aspect-ratio:16/9;max-width:220px;background:#fff"></div>
+                <div class="inline" style="margin-top:8px">
+                  <button type="button" class="btn btn-sm btn-ghost" id="p_ttdUpload">Upload gambar TTD</button>
+                  <button type="button" class="btn btn-sm" id="p_ttdClear">Hapus</button>
+                </div>
+                <input type="hidden" id="p_ttdUrl" value="${esc(p.ttdUrl || "")}">
+                <input type="file" id="p_ttdFile" accept="image/jpeg,image/png,image/webp" hidden>
+              </div>`;
+            openDocModal("Pengaturan usaha", fields + qris + ttd);
             renderQrisPreview();
+            renderTtdPreview();
           } catch (err) {
             toast(err.message, "error");
           }
@@ -3613,6 +3625,7 @@
           const body = {};
           PROFILE_FIELDS.forEach(([k]) => (body[k] = $("#p_" + k).value.trim()));
           body.qrisUrl = $("#p_qrisUrl").value;
+          body.ttdUrl = $("#p_ttdUrl").value;
           await request("/admin/settings/docProfile", { method: "PUT", body });
         }
 
@@ -3745,7 +3758,7 @@
           }
         });
 
-                /* ───────── QRIS, Kontrak, Brief ───────── */
+        /* ───────── QRIS, Kontrak, Brief ───────── */
         const clientOptions = (selectedId) =>
           dstate.clients
             .map(
@@ -3760,6 +3773,16 @@
           if (!box) return;
           const url = $("#p_qrisUrl").value;
           box.innerHTML = isHttp(url) ? `<img src="${esc(url)}" alt="QRIS" style="object-fit:contain">` : "Belum ada gambar";
+        }
+
+         /* TTD */
+        function renderTtdPreview() {
+          const box = $("#p_ttdPreview");
+          if (!box) return;
+          const url = $("#p_ttdUrl").value;
+          box.innerHTML = isHttp(url)
+            ? `<img src="${esc(url)}" alt="TTD" style="object-fit:contain">`
+            : "Belum ada gambar";
         }
 
         /* Kontrak */
@@ -3898,22 +3921,30 @@
             $("#p_qrisUrl").value = "";
             renderQrisPreview();
           }
+          else if (e.target.closest("#p_ttdUpload")) $("#p_ttdFile").click();
+          else if (e.target.closest("#p_ttdClear")) {
+            $("#p_ttdUrl").value = "";
+            renderTtdPreview();
+          }
         });
 
         dm.addEventListener("change", async (e) => {
           const t = e.target;
           if (t.id === "k_client") return loadContractQuotes();
           if (t.id === "k_quote" && t.value) return applyQuoteToContract(Number(t.value));
-          if (t.id !== "p_qrisFile") return;
+          if (t.id !== "p_qrisFile" && t.id !== "p_ttdFile") return;
           const file = t.files[0];
           t.value = "";
           if (!file) return;
-          const btn = $("#p_qrisUpload");
+          const isTtd = t.id === "p_ttdFile";
+          const btn = $(isTtd ? "#p_ttdUpload" : "#p_qrisUpload");
           setLoading(btn, true, "Upload...");
           try {
-            $("#p_qrisUrl").value = await uploadFile(file);
-            renderQrisPreview();
-            toast("QRIS terupload. Klik Simpan untuk menerapkan.");
+            const url = await uploadFile(file);
+            $(isTtd ? "#p_ttdUrl" : "#p_qrisUrl").value = url;
+            if (isTtd) renderTtdPreview();
+            else renderQrisPreview();
+            toast((isTtd ? "TTD" : "QRIS") + " terupload. Klik Simpan untuk menerapkan.");
           } catch (err) {
             toast(err.message, "error");
           } finally {

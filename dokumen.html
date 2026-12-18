@@ -412,6 +412,13 @@
         padding: 4px;
         background: #fff;
       }
+      .sign-img {
+        display: block;
+        height: 58px;
+        max-width: 170px;
+        margin: 4px auto;
+        object-fit: contain;
+      }
       .parties {
         margin: 18px 0 6px;
       }
@@ -666,10 +673,13 @@
 
         function signature(p, doc) {
           const name = p.businessName || "ARTech by Poi";
+          const sig = p.ttdUrl
+            ? `<img class="sign-img" src="${esc(p.ttdUrl)}" alt="Tanda tangan" onerror="this.outerHTML='<div class=&quot;sign-space&quot;></div>'">`
+            : `<div class="sign-space"></div>`;
           return `
       <section class="sign">
         <div>${p.city ? esc(p.city) + ", " : ""}${tgl(doc.issuedAt)}</div>
-        <div class="sign-space"></div>
+        ${sig}
         <div class="strong">${esc(p.ownerName || name)}</div>
         ${p.ownerName ? `<div class="muted">${esc(name)}</div>` : ""}
       </section>`;
